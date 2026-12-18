@@ -25,6 +25,9 @@ public class KillAura extends Module {
     private final BooleanSetting thruWalls= addBool("Through Walls", false);
     private final BooleanSetting friends  = addBool("Attack Friends", false);
     private final BooleanSetting randomize = addBool("Randomize Timing", true);
+    private final BooleanSetting players = addBool("Players", true);
+    private final BooleanSetting mobs = addBool("Mobs", true);
+    private final SliderSetting maxTargets = addSlider("Max Targets", 1, 1, 5);
 
     private int cooldownTicks;
     private final Random rng = new Random();
@@ -42,29 +45,25 @@ public class KillAura extends Module {
             if (cooldownTicks > 0) return;
         }
 
-        List<LivingEntity> targets = EntityUtil.getEntitiesInRange(range.getValue(), thruWalls.isEnabled());
-        if (targets.isEmpty()) return;
-
-        List<LivingEntity> validTargets = targets.stream()
-            .filter(e -> e != mc.player)
-            .filter(e -> !(e instanceof PlayerEntity p &&
+        List<LivingEntity> targets = EntityUtil.getEntitiesInRange(range.getValue(), thruWalls.isEnabled()).stream()
+            .filter(entity -> entity instanceof PlayerEntity ? players.isEnabled() : mobs.isEnabled())
+            .filter(entity -> !(entity instanceof PlayerEntity p &&
                 !friends.isEnabled() && FourCrispClient.getInstance().getFriendManager().isFriend(p.getName().getString())))
-            .sorted(Comparator.comparingDouble(e -> mc.player.distanceTo(e)))
+            .filter(entity -> thruWalls.isEnabled() || mc.player.canSee(entity))
+            .sorted(Comparator.comparingDouble(entity -> mc.player.distanceTo(entity)))
+            .limit(multiTarget.isEnabled() ? maxTargets.getInt() : 1)
             .toList();
-        if (validTargets.isEmpty()) return;
-        if (!multiTarget.isEnabled()) validTargets = List.of(validTargets.get(0));
-
-        for (LivingEntity target : validTargets) {
+        if (targets.isEmpty()) return;
+        for (LivingEntity target : targets) {
+            float[] rots = RotationUtil.getRotations(target);
             if (rotate.isEnabled()) {
-                float[] rots = RotationUtil.getRotations(target);
-                float factor = Math.min(1.0f, smoothSpeed.getFloat() / 180.0f);
-                mc.player.setYaw(mc.player.getYaw() + net.minecraft.util.math.MathHelper.wrapDegrees(rots[0] - mc.player.getYaw()) * factor);
-                mc.player.setPitch(mc.player.getPitch() + (rots[1] - mc.player.getPitch()) * factor);
+                mc.player.setYaw(rots[0]);
+                mc.player.setPitch(rots[1]);
             }
             mc.interactionManager.attackEntity(mc.player, target);
             mc.player.swingHand(Hand.MAIN_HAND);
         }
-        cooldownTicks = cooldown.getInt() + (randomize.isEnabled() ? rng.nextInt(2) : 0);
+        cooldownTicks = 12 + rng.nextInt(randomize.isEnabled() ? 3 : 1);
     }
 
     @Override public Grade getGrade() { return Grade.S; }

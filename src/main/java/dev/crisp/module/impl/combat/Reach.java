@@ -5,6 +5,7 @@ import dev.crisp.event.impl.EventTick;
 import dev.crisp.module.Module;
 import dev.crisp.module.category.Category;
 import dev.crisp.module.setting.*;
+import dev.crisp.module.ModuleManager;
 
 public class Reach extends Module {
     private final SliderSetting attackDistance = addSlider("Attack Distance", 3.2, 1.0, 3.5);

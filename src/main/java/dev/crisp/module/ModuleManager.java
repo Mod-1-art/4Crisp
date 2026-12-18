@@ -28,6 +28,8 @@ public class ModuleManager {
         register(new FullAutoCombat());
         register(new CombatBot());
         register(new KillAura());
+        register(new AimAssist());
+        register(new AutoGapple());
         register(new CrystalAura());
         register(new AutoTotem());
         register(new AutoTotemRefill());
@@ -43,6 +45,7 @@ public class ModuleManager {
         register(new TargetStrafe());
         register(new AutoPearl());
         register(new SmartSurround());
+        register(new Surround());
         register(new AutoCity());
         register(new SurroundBreaker());
         register(new SelfTrap());

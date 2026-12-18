@@ -8,6 +8,7 @@
     "MixinClientPlayerInteractionManager",
     "MixinMovementInput",
     "MixinNetworkHandler",
+    "MixinPlayerEntity",
     "MixinWorldRenderer",
     "AccessorLivingEntity"
   ],

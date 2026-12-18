@@ -15,15 +15,20 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.item.*;
 import net.minecraft.util.math.*;
+import net.minecraft.block.Blocks;
+import java.util.Random;
 
 public class AutoTrap extends Module {
-    private final SliderSetting trapSpeed = addSlider("Trap Speed", 5, 1, 10);
-    private long lastPlace = 0;
+    private final SliderSetting range = addSlider("Range", 5.0, 1.0, 8.0);
+    private int cooldown;
+    private int offsetIndex;
+    private final Random rng = new Random();
 
     private static final BlockPos[] TRAP_PATTERN = {
-        new BlockPos(0,2,0),
-        new BlockPos(1,1,0), new BlockPos(-1,1,0),
-        new BlockPos(0,1,1), new BlockPos(0,1,-1)
+        new BlockPos(1,0,0), new BlockPos(-1,0,0),
+        new BlockPos(0,0,1), new BlockPos(0,0,-1),
+        new BlockPos(1,0,1), new BlockPos(-1,0,1),
+        new BlockPos(1,0,-1), new BlockPos(-1,0,-1)
     };
 
     public AutoTrap() { super("Auto Trap", "Traps enemy in blocks during combat", Category.COMBAT); }
@@ -31,30 +36,41 @@ public class AutoTrap extends Module {
     @Override protected void onSubscribe(EventBus bus) {
         bus.subscribe(EventTick.class, e -> {
             if (mc.player == null || mc.world == null) return;
-            long delay = Math.max(50, 400 - trapSpeed.getInt() * 35L);
-            if (System.currentTimeMillis() - lastPlace < delay) return;
-            PlayerEntity target = EntityUtil.getNearestPlayer(4.0);
+            if (cooldown > 0) { cooldown--; return; }
+            PlayerEntity target = EntityUtil.getNearestPlayer(range.getValue());
             if (target == null) return;
-
-            BlockPos base = target.getBlockPos();
-            for (BlockPos off : TRAP_PATTERN) {
-                BlockPos pos = base.add(off);
-                if (mc.world.getBlockState(pos).isAir()) {
-                    for (int i = 0; i < 9; i++) {
-                        var s = mc.player.getInventory().getStack(i);
-                        if (s.getItem() instanceof BlockItem) {
-                            int prev = mc.player.getInventory().getSelectedSlot();
-                            mc.player.getInventory().setSelectedSlot(i);
-                            mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND,
-                                new BlockHitResult(Vec3d.ofCenter(pos), Direction.DOWN, pos, false));
-                            mc.player.getInventory().setSelectedSlot(prev);
-                            lastPlace = System.currentTimeMillis();
-                            return;
-                        }
-                    }
-                }
+            int obsidianSlot = findHotbarItem(Blocks.OBSIDIAN);
+            if (obsidianSlot < 0) return;
+            for (int attempts = 0; attempts < TRAP_PATTERN.length; attempts++) {
+                BlockPos pos = target.getBlockPos().add(TRAP_PATTERN[offsetIndex++ % TRAP_PATTERN.length]);
+                if (!mc.world.getBlockState(pos).isAir()) continue;
+                mc.player.getInventory().setSelectedSlot(obsidianSlot);
+                face(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+                BlockPos support = pos.down();
+                mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND,
+                    new BlockHitResult(Vec3d.ofCenter(support), Direction.UP, support, false));
+                mc.player.swingHand(Hand.MAIN_HAND);
+                cooldown = 3 + rng.nextInt(2);
+                return;
             }
         });
+    }
+
+    private int findHotbarItem(net.minecraft.block.Block block) {
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getStack(i).getItem() instanceof BlockItem item
+                && item.getBlock() == block) return i;
+        }
+        return -1;
+    }
+
+    private void face(double x, double y, double z) {
+        double dx = x - mc.player.getEyePos().x;
+        double dy = y - mc.player.getEyePos().y;
+        double dz = z - mc.player.getEyePos().z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        mc.player.setYaw((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
+        mc.player.setPitch((float) (-Math.toDegrees(Math.atan2(dy, horizontal))));
     }
 
     @Override public Grade getGrade() { return Grade.B; }
