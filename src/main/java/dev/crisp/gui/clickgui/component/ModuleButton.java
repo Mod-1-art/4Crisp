@@ -9,6 +9,7 @@ import dev.crisp.module.setting.SliderSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import org.lwjgl.glfw.GLFW;
 
 public class ModuleButton {
     private final Module module;
@@ -16,9 +17,8 @@ public class ModuleButton {
     private float hoverAnim;
     private float toggleAnim;
     private boolean expanded;
-    private SliderSetting activeSlider;
 
-    private static final int BUTTON_H = 20;
+    public static final int BUTTON_HEIGHT = 20;
     private static final int SETTING_H = 16;
     private static final int CARD = 0xE81A1A20;
     private static final int CARD_HOVER = 0xE826262E;
@@ -33,20 +33,20 @@ public class ModuleButton {
 
     public void setX(int x) { this.x = x; }
     public void setY(int y) { this.y = y; }
-    public int getHeight() { return BUTTON_H + (expanded ? module.getSettings().size() * SETTING_H : 0); }
+    public int getHeight() { return BUTTON_HEIGHT + (expanded ? module.getSettings().size() * SETTING_H : 0); }
 
-    public void render(DrawContext ctx, int mx, int my, float delta, int scrollOffset) {
+    public void render(DrawContext ctx, int mx, int my, float delta, int scrollOffset, int contentTop, int contentBottom) {
         TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
         if (textRenderer == null) return;
         int drawY = y - scrollOffset;
         int height = getHeight();
-        boolean hovered = mx >= x && mx <= x + w && my >= drawY && my <= drawY + height;
+        boolean hovered = mx >= x && mx <= x + w && my >= drawY && my <= drawY + BUTTON_HEIGHT;
         boolean enabled = module.isEnabled();
         hoverAnim += ((hovered ? 1.0f : 0.0f) - hoverAnim) * 0.15f;
-        toggleAnim += ((enabled ? 1.0f : 0.0f) - toggleAnim) * 0.2f;
+        toggleAnim = Math.max(0.0f, Math.min(1.0f, toggleAnim + (enabled ? 0.2f : -0.2f)));
 
         fillRounded(ctx, x, drawY, w, height, 3, blend(CARD, CARD_HOVER, hoverAnim));
-        ctx.fill(x + 6, drawY + BUTTON_H - 1, x + w - 6, drawY + BUTTON_H, 0x44707078);
+        ctx.fill(x + 6, drawY + BUTTON_HEIGHT - 1, x + w - 6, drawY + BUTTON_HEIGHT, 0x44707078);
 
         ctx.drawText(textRenderer, fit(textRenderer, module.getName(), w - 48), x + 7, drawY + 6, TEXT, enabled);
 
@@ -59,17 +59,20 @@ public class ModuleButton {
         fillCircle(ctx, knobX + 4, toggleY + 6, 4, enabled ? 0xFF17171C : 0xFFEFEFF4);
 
         if (expanded) {
-            int rowY = drawY + BUTTON_H;
+            int rowY = drawY + BUTTON_HEIGHT;
             for (Setting<?> setting : module.getSettings()) {
-                drawSetting(ctx, textRenderer, setting, rowY);
+                if (rowY >= contentTop && rowY + SETTING_H <= contentBottom) {
+                    drawSetting(ctx, textRenderer, setting, rowY);
+                }
                 rowY += SETTING_H;
             }
         }
     }
 
-    public boolean mouseClicked(double mx, double my, int btn) {
+    public boolean mouseClicked(double mx, double my, int btn, int contentTop, int contentBottom, int scrollOffset) {
         if (mx < x || mx > x + w) return false;
-        if (my >= y && my < y + BUTTON_H) {
+        int drawY = y - scrollOffset;
+        if (my >= y && my < y + BUTTON_HEIGHT) {
             int toggleX = x + w - 34;
             if (btn == 0 && mx >= toggleX) {
                 module.toggle();
@@ -78,27 +81,27 @@ public class ModuleButton {
             }
             return true;
         }
-        if (!expanded || btn != 0 || my < y + BUTTON_H || my >= y + getHeight()) return false;
-        int index = (int) (my - y - BUTTON_H) / SETTING_H;
+        if (!expanded || (btn != 0 && btn != 1) || my < y + BUTTON_HEIGHT || my >= y + getHeight()) return false;
+        int rowDrawY = drawY + BUTTON_HEIGHT + ((int) my - y - BUTTON_HEIGHT);
+        if (rowDrawY < contentTop || rowDrawY + SETTING_H > contentBottom) return false;
+        int index = (int) (my - y - BUTTON_HEIGHT) / SETTING_H;
         if (index < 0 || index >= module.getSettings().size()) return false;
         Setting<?> setting = module.getSettings().get(index);
         if (setting instanceof BooleanSetting booleanSetting) booleanSetting.toggle();
         else if (setting instanceof ModeSetting modeSetting) modeSetting.cycle();
         else if (setting instanceof ColorSetting colorSetting) cycleColor(colorSetting);
         else if (setting instanceof SliderSetting sliderSetting) {
-            activeSlider = sliderSetting;
-            updateSlider(sliderSetting, mx);
+            double step = Math.max(0.1, (sliderSetting.getMax() - sliderSetting.getMin()) / 100.0);
+            boolean decrease = btn == 1 || isShiftDown();
+            sliderSetting.setValue(Math.max(sliderSetting.getMin(), Math.min(sliderSetting.getMax(),
+                sliderSetting.getValue() + (decrease ? -step : step))));
         }
         return true;
     }
 
-    public boolean mouseDragged(double mx, double my, int btn) {
-        if (activeSlider == null || btn != 0) return false;
-        updateSlider(activeSlider, mx);
-        return true;
-    }
+    public boolean mouseDragged(double mx, double my, int btn) { return false; }
 
-    public void mouseReleased() { activeSlider = null; }
+    public void mouseReleased() {}
 
     private void drawSetting(DrawContext ctx, TextRenderer tr, Setting<?> setting, int rowY) {
         ctx.fill(x + 4, rowY, x + w - 4, rowY + SETTING_H, 0x66333339);
@@ -123,11 +126,6 @@ public class ModuleButton {
         } else if (setting instanceof ColorSetting colorSetting) {
             fillRounded(ctx, x + w - 24, rowY + 3, 16, 10, 3, colorSetting.getValue());
         }
-    }
-
-    private void updateSlider(SliderSetting slider, double mouseX) {
-        double ratio = Math.max(0.0, Math.min(1.0, (mouseX - (x + w - 49)) / 41.0));
-        slider.setValue(slider.getMin() + ratio * (slider.getMax() - slider.getMin()));
     }
 
     private static void cycleColor(ColorSetting setting) {
@@ -163,12 +161,19 @@ public class ModuleButton {
     private static void fillRounded(DrawContext ctx, int x, int y, int width, int height, int radius, int color) {
         int r = Math.min(radius, Math.min(width / 2, height / 2));
         ctx.fill(x + r, y, x + width - r, y + height, color);
+        ctx.fill(x, y + r, x + width, y + height - r, color);
         for (int i = 0; i < r; i++) {
             int lineWidth = width - 2 * (r - i);
             int lineX = x + (width - lineWidth) / 2;
             ctx.fill(lineX, y + i, lineX + lineWidth, y + i + 1, color);
             ctx.fill(lineX, y + height - i - 1, lineX + lineWidth, y + height - i, color);
         }
+    }
+
+    private static boolean isShiftDown() {
+        long handle = MinecraftClient.getInstance().getWindow().getHandle();
+        return GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
+            || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
     }
 
     private static void fillCircle(DrawContext ctx, int centerX, int centerY, int radius, int color) {
