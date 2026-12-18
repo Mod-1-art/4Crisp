@@ -17,7 +17,12 @@ public class Blink extends Module {
     public Blink() { super("Blink", "Holds movement packets then releases them all at once", Category.MOVEMENT); }
 
     @Override protected void onEnable()  { startTime = System.currentTimeMillis(); held.clear(); }
-    @Override protected void onDisable() { held.forEach(e -> { /* re-send via network handler */ }); held.clear(); }
+    @Override protected void onDisable() {
+        if (mc.player != null && mc.player.networkHandler != null) {
+            held.forEach(e -> mc.player.networkHandler.sendPacket(e.getPacket()));
+        }
+        held.clear();
+    }
 
     @Override protected void onSubscribe(EventBus bus) {
         bus.subscribe(EventPacket.class, e -> {

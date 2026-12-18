@@ -11,6 +11,7 @@ public class SelfDestruct extends Module {
             if (m != this && m.isEnabled()) m.setEnabled(false);
         });
         FourCrispClient.LOGGER.info("[4Crisp] Self Destruct triggered — all modules cleared");
+        FourCrispClient.getInstance().getConfigManager().save();
         setEnabled(false);
     }
     @Override protected void onSubscribe(EventBus bus) {}

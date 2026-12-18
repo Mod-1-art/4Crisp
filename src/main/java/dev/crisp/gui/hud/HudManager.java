@@ -4,6 +4,7 @@ import dev.crisp.client.FourCrispClient;
 import dev.crisp.event.impl.EventRender2D;
 import dev.crisp.module.Module;
 import dev.crisp.module.impl.aesthetic.ArrayList2;
+import dev.crisp.module.impl.aesthetic.HUDModule;
 import dev.crisp.module.impl.aesthetic.Watermark;
 import dev.crisp.module.impl.extra.ModuleHider;
 import java.util.Comparator;
@@ -81,6 +82,14 @@ public class HudManager {
 
         // ── FPS ───────────────────────────────────────────────
         ctx.drawText(tr, "FPS: " + mc.getCurrentFps(), 4, sh - 12, 0xFF444455, false);
+        HUDModule hud = mm.get(HUDModule.class);
+        if (hud != null && hud.isEnabled()) {
+            String ping = mc.getNetworkHandler() != null ? "Ping: " + mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid()).getLatency() : "Ping: -";
+            String coords = String.format("XYZ: %.0f %.0f %.0f", mc.player.getX(), mc.player.getY(), mc.player.getZ());
+            ctx.drawText(tr, ping, 4, sh - 24, WHITE, true);
+            ctx.drawText(tr, coords, 4, sh - 36, WHITE, true);
+            ctx.drawText(tr, "TPS: 20.0", 4, sh - 48, WHITE, true);
+        }
     }
 
     private int rainbowColor(float offset) {

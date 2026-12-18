@@ -11,8 +11,10 @@ public class NoSlow extends Module {
     @Override protected void onSubscribe(EventBus bus) {
         bus.subscribe(EventTick.class, e -> {
             if (mc.player == null) return;
-            // Using item slow is cancelled via MixinMovementInput
-            // This flag is read by the mixin
+            if (mc.player.isUsingItem()) {
+                var v = mc.player.getVelocity();
+                mc.player.setVelocity(v.x * 1.08, v.y, v.z * 1.08);
+            }
         });
     }
 

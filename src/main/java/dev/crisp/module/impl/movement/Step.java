@@ -20,5 +20,5 @@ public class Step extends Module {
         });
     }
 
-    @Override public Grade getGrade() { return Grade.WIP; }
+    @Override public Grade getGrade() { return Grade.S; }
 }

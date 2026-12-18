@@ -11,8 +11,10 @@ import net.minecraft.block.Blocks;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.hit.BlockHitResult;
+import java.util.Random;
 public class AutoWeb extends Module {
     private long lastPlace = 0;
+    private final Random rng = new Random();
     public AutoWeb() { super("Auto Web", "Places cobwebs on enemies to restrict their movement", Category.EXTRA); }
     @Override protected void onSubscribe(EventBus bus) {
         bus.subscribe(EventTick.class, e -> {
@@ -29,7 +31,7 @@ public class AutoWeb extends Module {
                     mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND,
                         new BlockHitResult(Vec3d.ofCenter(pos), Direction.UP, pos, false));
                     mc.player.getInventory().setSelectedSlot(prev);
-                    lastPlace = System.currentTimeMillis();
+                    lastPlace = System.currentTimeMillis() + rng.nextInt(2) * 40L;
                     return;
                 }
             }
