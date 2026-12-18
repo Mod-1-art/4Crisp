@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "fourcrisp",
+  "version": "${version}",
+  "name": "4Crisp",
+  "description": "A client-side Fabric mod.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.crisp.client.FourCrispClient"
+    ]
+  },
+  "mixins": [
+    "4crisp.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

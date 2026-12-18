@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.crisp.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MixinCamera",
+    "MixinClientPlayerEntity",
+    "MixinClientPlayerInteractionManager",
+    "MixinMovementInput",
+    "MixinNetworkHandler",
+    "MixinWorldRenderer",
+    "AccessorLivingEntity"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
