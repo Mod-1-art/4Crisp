@@ -41,7 +41,12 @@ public abstract class Module {
 
     // ── Toggle ─────────────────────────────────────────────────
     public void toggle() {
-        enabled = !enabled;
+        setEnabled(!enabled);
+    }
+
+    public void setEnabled(boolean e) {
+        if (enabled == e) return;
+        enabled = e;
         if (enabled) {
             subscribe();
             onEnable();
@@ -52,10 +57,6 @@ public abstract class Module {
             FourCrispClient.getInstance().getHudManager().onModuleToggle(this, false);
         }
         FourCrispClient.getInstance().getConfigManager().save();
-    }
-
-    public void setEnabled(boolean e) {
-        if (this.enabled != e) toggle();
     }
 
     // ── Event auto-subscribe ───────────────────────────────────
